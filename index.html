@@ -37,10 +37,10 @@
           <span class="label">CONTROLS</span>
           <ul>
             <li><kbd>←</kbd><kbd>→</kbd> mover</li>
-            <li><kbd>↑</kbd> rotar</li>
+            <li><kbd>↑</kbd>/<kbd>X</kbd> rotar</li>
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
-            <li><kbd>P</kbd> pausa</li>
+            <li><kbd>P</kbd>/<kbd>Esc</kbd> pausa</li>
             <li>💣 bomba 3×3 cada 5 líneas</li>
           </ul>
         </div>
@@ -56,6 +56,27 @@
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
         <button id="restart-btn">Reiniciar</button>
+      </div>
+    </div>
+
+    <div id="pause-menu" class="pause-menu" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+      <div class="pause-box">
+        <p id="pause-title">PAUSA</p>
+        <button id="pause-resume" type="button" class="pause-btn primary">Reanudar</button>
+        <button id="pause-restart" type="button" class="pause-btn">Reiniciar</button>
+        <button id="pause-controls-toggle" type="button" class="pause-btn" aria-expanded="false" aria-controls="pause-controls">Ver controles</button>
+        <ul id="pause-controls" class="pause-controls" hidden>
+          <li><kbd>&larr;</kbd><kbd>&rarr;</kbd> mover</li>
+          <li><kbd>&uarr;</kbd>/<kbd>X</kbd> rotar</li>
+          <li><kbd>&darr;</kbd> bajar</li>
+          <li><kbd>Space</kbd> caída rápida</li>
+          <li><kbd>P</kbd>/<kbd>Esc</kbd> pausa / reanudar</li>
+          <li><kbd>Tab</kbd>/<kbd>Enter</kbd> navegar el menú</li>
+        </ul>
+        <label class="pause-level" for="start-level">Nivel inicial
+          <select id="start-level"></select>
+        </label>
+        <p class="pause-hint">Se aplica al reiniciar</p>
       </div>
     </div>
     </div>
