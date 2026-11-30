@@ -199,40 +199,290 @@ function updateHUD() {
   levelEl.textContent = level;
 }
 
-function drawBlock(context, x, y, colorIndex, size, alpha) {
-  if (!colorIndex) return;
-  const color = COLORS[colorIndex];
-  context.globalAlpha = alpha ?? 1;
-  if (colorIndex === BOMB) {
-    const cx = x * size + size / 2;
-    const cy = y * size + size / 2 + 2;
-    const rad = size / 2 - 4;
-    context.fillStyle = color;
-    context.beginPath();
-    context.arc(cx, cy, rad, 0, Math.PI * 2);
-    context.fill();
-    // brillo
-    context.fillStyle = 'rgba(255,255,255,0.35)';
-    context.beginPath();
-    context.arc(cx - rad / 3, cy - rad / 3, rad / 3, 0, Math.PI * 2);
-    context.fill();
-    // mecha
-    context.strokeStyle = '#ffd54f';
-    context.lineWidth = 2;
-    context.beginPath();
-    context.moveTo(cx + rad * 0.5, cy - rad * 0.8);
-    context.lineTo(cx + rad * 0.9, cy - rad * 1.3);
-    context.stroke();
-    context.globalAlpha = 1;
+// ---- Skins ----
+// Cada skin define su paleta (mismo orden de índices 1–9 que PIECES) y cómo
+// dibujar un bloque. drawBlock() envuelve la llamada en save()/restore() para
+// que globalAlpha, sombras o lineWidth nunca se filtren al siguiente bloque.
+// El fondo y la rejilla de cada skin viven en style.css ([data-skin="..."]).
+
+function roundRectPath(context, x, y, w, h, r) {
+  context.beginPath();
+  if (typeof context.roundRect === 'function') {
+    context.roundRect(x, y, w, h, r);
     return;
   }
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
+  context.moveTo(x + r, y);
+  context.arcTo(x + w, y, x + w, y + h, r);
+  context.arcTo(x + w, y + h, x, y + h, r);
+  context.arcTo(x, y + h, x, y, r);
+  context.arcTo(x, y, x + w, y, r);
+  context.closePath();
 }
+
+// Bomba pixel art: 10×10 "píxeles" (. vacío, B cuerpo, H brillo, F mecha, S chispa)
+const PIXEL_BOMB = [
+  '.......S..',
+  '......F.S.',
+  '.....F....',
+  '...BBBB...',
+  '..BBBBBB..',
+  '.BHBBBBBB.',
+  '.BHBBBBBB.',
+  '.BBBBBBBB.',
+  '..BBBBBB..',
+  '...BBBB...',
+];
+
+const SKINS = {
+  retro: {
+    colors: COLORS,
+    drawBlock(context, x, y, colorIndex, size) {
+      const color = this.colors[colorIndex];
+      if (colorIndex === BOMB) {
+        const cx = x * size + size / 2;
+        const cy = y * size + size / 2 + 2;
+        const rad = size / 2 - 4;
+        context.fillStyle = color;
+        context.beginPath();
+        context.arc(cx, cy, rad, 0, Math.PI * 2);
+        context.fill();
+        // brillo
+        context.fillStyle = 'rgba(255,255,255,0.35)';
+        context.beginPath();
+        context.arc(cx - rad / 3, cy - rad / 3, rad / 3, 0, Math.PI * 2);
+        context.fill();
+        // mecha
+        context.strokeStyle = '#ffd54f';
+        context.lineWidth = 2;
+        context.beginPath();
+        context.moveTo(cx + rad * 0.5, cy - rad * 0.8);
+        context.lineTo(cx + rad * 0.9, cy - rad * 1.3);
+        context.stroke();
+        return;
+      }
+      context.fillStyle = color;
+      context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+      // highlight
+      context.fillStyle = 'rgba(255,255,255,0.12)';
+      context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+    },
+  },
+
+  neon: {
+    colors: [
+      null,
+      '#00f0ff', // I
+      '#fff200', // O
+      '#d400ff', // T
+      '#39ff14', // S
+      '#ff1744', // Z
+      '#2979ff', // J
+      '#ff9100', // L
+      '#e0e0ff', // N - tuerca
+      '#ff2d95', // B - bomba
+    ],
+    drawBlock(context, x, y, colorIndex, size, alpha) {
+      const color = this.colors[colorIndex];
+      context.shadowColor = color;
+      context.shadowBlur = size / 3;
+      context.strokeStyle = color;
+      context.lineWidth = 2;
+      if (colorIndex === BOMB) {
+        const cx = x * size + size / 2;
+        const cy = y * size + size / 2 + 2;
+        const rad = size / 2 - 5;
+        context.fillStyle = color;
+        context.globalAlpha = alpha * 0.35;
+        context.beginPath();
+        context.arc(cx, cy, rad, 0, Math.PI * 2);
+        context.fill();
+        context.globalAlpha = alpha;
+        context.stroke();
+        // mecha y chispa
+        context.strokeStyle = '#fff200';
+        context.shadowColor = '#fff200';
+        context.beginPath();
+        context.moveTo(cx + rad * 0.6, cy - rad * 0.8);
+        context.lineTo(cx + rad * 1.0, cy - rad * 1.4);
+        context.stroke();
+        context.fillStyle = '#ffffff';
+        context.beginPath();
+        context.arc(cx + rad * 1.0, cy - rad * 1.4, 2, 0, Math.PI * 2);
+        context.fill();
+        return;
+      }
+      const px = x * size + 3;
+      const py = y * size + 3;
+      const s = size - 6;
+      context.fillStyle = color;
+      context.globalAlpha = alpha * 0.25;
+      context.fillRect(px, py, s, s);
+      context.globalAlpha = alpha;
+      context.strokeRect(px, py, s, s);
+    },
+  },
+
+  pastel: {
+    colors: [
+      null,
+      '#a8e6ef', // I
+      '#fdf0a6', // O
+      '#d7b8f3', // T
+      '#b8e8c0', // S
+      '#f7b7c3', // Z
+      '#b5cdf8', // J
+      '#fdd1a8', // L
+      '#d6dbe3', // N - tuerca
+      '#f49ab0', // B - bomba
+    ],
+    drawBlock(context, x, y, colorIndex, size) {
+      const color = this.colors[colorIndex];
+      if (colorIndex === BOMB) {
+        const cx = x * size + size / 2;
+        const cy = y * size + size / 2 + 2;
+        const rad = size / 2 - 4;
+        context.fillStyle = color;
+        context.beginPath();
+        context.arc(cx, cy, rad, 0, Math.PI * 2);
+        context.fill();
+        context.strokeStyle = 'rgba(120,70,90,0.45)';
+        context.lineWidth = 1.5;
+        context.stroke();
+        // brillo
+        context.fillStyle = 'rgba(255,255,255,0.6)';
+        context.beginPath();
+        context.arc(cx - rad / 3, cy - rad / 3, rad / 4, 0, Math.PI * 2);
+        context.fill();
+        // mecha curva
+        context.strokeStyle = '#c9a26b';
+        context.lineWidth = 2;
+        context.lineCap = 'round';
+        context.beginPath();
+        context.moveTo(cx + rad * 0.5, cy - rad * 0.8);
+        context.quadraticCurveTo(cx + rad * 1.1, cy - rad * 1.0, cx + rad * 0.9, cy - rad * 1.4);
+        context.stroke();
+        return;
+      }
+      const inset = 2;
+      roundRectPath(context, x * size + inset, y * size + inset, size - inset * 2, size - inset * 2, size / 5);
+      context.fillStyle = color;
+      context.fill();
+      context.strokeStyle = 'rgba(0,0,0,0.08)';
+      context.lineWidth = 1;
+      context.stroke();
+      // brillo suave
+      context.fillStyle = 'rgba(255,255,255,0.45)';
+      roundRectPath(context, x * size + inset + 3, y * size + inset + 3, size / 2.5, size / 6, size / 12);
+      context.fill();
+    },
+  },
+
+  pixel: {
+    colors: [
+      null,
+      '#3cbcfc', // I
+      '#f8d878', // O
+      '#b53bd8', // T
+      '#58d854', // S
+      '#e83c3c', // Z
+      '#4c6cf8', // J
+      '#fc9838', // L
+      '#a4a4a4', // N - tuerca
+      '#6c6c80', // B - bomba (cuerpo, claro para verse sobre fondo oscuro)
+    ],
+    drawBlock(context, x, y, colorIndex, size) {
+      const color = this.colors[colorIndex];
+      const p = size / 10; // tamaño de un "píxel" del sprite
+      const ox = x * size;
+      const oy = y * size;
+      if (colorIndex === BOMB) {
+        const palette = { B: color, H: '#d0d0e0', F: '#c88c3c', S: '#fcd800' };
+        for (let r = 0; r < 10; r++)
+          for (let c = 0; c < 10; c++) {
+            const ch = PIXEL_BOMB[r][c];
+            if (ch === '.') continue;
+            context.fillStyle = palette[ch];
+            context.fillRect(ox + c * p, oy + r * p, p, p);
+          }
+        return;
+      }
+      context.fillStyle = color;
+      context.fillRect(ox, oy, size, size);
+      // biselado: luz arriba/izquierda, sombra abajo/derecha
+      context.fillStyle = 'rgba(255,255,255,0.45)';
+      context.fillRect(ox, oy, size, p);
+      context.fillRect(ox, oy, p, size);
+      context.fillStyle = 'rgba(0,0,0,0.35)';
+      context.fillRect(ox, oy + size - p, size, p);
+      context.fillRect(ox + size - p, oy, p, size);
+      // textura de píxeles (patrón fijo)
+      for (let r = 1; r < 9; r++)
+        for (let c = 1; c < 9; c++) {
+          const v = (r * 7 + c * 3) % 9;
+          if (v === 0) context.fillStyle = 'rgba(255,255,255,0.25)';
+          else if (v === 4) context.fillStyle = 'rgba(0,0,0,0.18)';
+          else continue;
+          context.fillRect(ox + c * p, oy + r * p, p, p);
+        }
+    },
+  },
+};
+
+const DEFAULT_SKIN = 'retro';
+const skinSelect = document.getElementById('skin-select');
+let skin = SKINS[DEFAULT_SKIN];
+
+function isValidSkin(name) {
+  return typeof name === 'string' && Object.prototype.hasOwnProperty.call(SKINS, name);
+}
+
+// Delega en el skin activo; save()/restore() aísla alpha/sombras entre bloques.
+function drawBlock(context, x, y, colorIndex, size, alpha) {
+  if (!colorIndex) return;
+  const a = alpha ?? 1;
+  context.save();
+  context.globalAlpha = a;
+  skin.drawBlock(context, x, y, colorIndex, size, a);
+  context.restore();
+}
+
+function setSkin(name) {
+  if (!isValidSkin(name)) name = DEFAULT_SKIN;
+  skin = SKINS[name];
+  document.documentElement.dataset.skin = name;
+  if (skinSelect) skinSelect.value = name;
+  try { localStorage.setItem('skin', name); } catch (e) {}
+  // la rejilla (--grid) cambia con el skin; se relee como en setTheme()
+  const styles = getComputedStyle(document.documentElement);
+  gridColor = styles.getPropertyValue('--grid').trim() || gridColor;
+  ghostAlpha = parseFloat(styles.getPropertyValue('--ghost-alpha')) || ghostAlpha;
+  if (current && next) {
+    drawNext();
+    draw(); // necesario si el juego está en pausa o terminado (loop cancelado)
+  }
+}
+
+if (skinSelect) {
+  skinSelect.addEventListener('change', () => {
+    setSkin(skinSelect.value);
+    skinSelect.blur(); // evita que las flechas cambien el skin durante la partida
+  });
+  // Si el select conserva el foco (Escape, mismo valor, Tab), las teclas de
+  // juego no deben cambiar el skin: se anula su acción por defecto y se quita
+  // el foco; el evento sigue subiendo hasta el keydown del documento.
+  skinSelect.addEventListener('keydown', e => {
+    if (paused || gameOver) return;
+    if (e.code.startsWith('Arrow') || e.code === 'Space') {
+      e.preventDefault();
+      skinSelect.blur();
+    }
+  });
+}
+
+let savedSkin = DEFAULT_SKIN;
+try { savedSkin = localStorage.getItem('skin'); } catch (e) {}
+setSkin(savedSkin);
+// ---- fin Skins ----
 
 function drawGrid() {
   ctx.strokeStyle = gridColor;
