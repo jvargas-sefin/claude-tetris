@@ -258,6 +258,7 @@ function loop(ts) {
     }
   }
   draw();
+  if (gameOver || paused) return; // no reprogramar: endGame() no puede cancelar el frame en curso
   animId = requestAnimationFrame(loop);
 }
 
