@@ -14,6 +14,7 @@ const COLORS = [
   '#90caf9', // J - light blue
   '#ffb74d', // L - orange
   '#b0bec5', // N - tuerca (gris metálico)
+  '#ff5252', // B - bomba (power-up)
 ];
 
 const PIECES = [
@@ -26,7 +27,13 @@ const PIECES = [
   [[6,0,0],[6,6,6],[0,0,0]],                  // J
   [[0,0,7],[7,7,7],[0,0,0]],                  // L
   [[8,8,8],[8,0,8],[8,8,8]],                  // N - tuerca (hueco central)
+  [[9]],                                       // B - bomba (power-up, no sale al azar)
 ];
+
+const NORMAL_PIECES = 8;   // tipos 1..8 salen al azar; los de después son power-ups
+const BOMB = 9;
+const POWERUP_EVERY = 5;   // líneas entre power-ups
+const EXPLOSION_MS = 300;
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
@@ -48,15 +55,19 @@ let gridColor = '#22222e';
 let ghostAlpha = 0.2;
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let nextPowerupAt, pendingPowerup, explosion;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
 }
 
-function randomPiece() {
-  const type = Math.floor(Math.random() * (PIECES.length - 1)) + 1;
+function makePiece(type) {
   const shape = PIECES[type].map(row => [...row]);
   return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
+}
+
+function randomPiece() {
+  return makePiece(Math.floor(Math.random() * NORMAL_PIECES) + 1);
 }
 
 function collide(shape, ox, oy) {
@@ -112,6 +123,10 @@ function clearLines() {
   }
   if (cleared) {
     lines += cleared;
+    while (lines >= nextPowerupAt) {
+      pendingPowerup = true;
+      nextPowerupAt += POWERUP_EVERY;
+    }
     score += (LINE_SCORES[cleared] || 0) * level;
     level = Math.floor(lines / 10) + 1;
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
@@ -142,15 +157,36 @@ function softDrop() {
   }
 }
 
+function explode(cx, cy) {
+  let destroyed = 0;
+  for (let r = cy - 1; r <= cy + 1; r++) {
+    for (let c = cx - 1; c <= cx + 1; c++) {
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) continue;
+      if (board[r][c]) {
+        board[r][c] = 0;
+        destroyed++;
+      }
+    }
+  }
+  score += destroyed * 20 * level;
+  explosion = { x: cx, y: cy, t: performance.now() };
+  updateHUD();
+}
+
 function lockPiece() {
-  merge();
-  clearLines();
+  if (current.type === BOMB) {
+    explode(current.x, current.y);
+  } else {
+    merge();
+    clearLines();
+  }
   spawn();
 }
 
 function spawn() {
   current = next;
-  next = randomPiece();
+  next = pendingPowerup ? makePiece(BOMB) : randomPiece();
+  pendingPowerup = false;
   if (collide(current.shape, current.x, current.y)) {
     endGame();
   }
@@ -167,6 +203,29 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
   const color = COLORS[colorIndex];
   context.globalAlpha = alpha ?? 1;
+  if (colorIndex === BOMB) {
+    const cx = x * size + size / 2;
+    const cy = y * size + size / 2 + 2;
+    const rad = size / 2 - 4;
+    context.fillStyle = color;
+    context.beginPath();
+    context.arc(cx, cy, rad, 0, Math.PI * 2);
+    context.fill();
+    // brillo
+    context.fillStyle = 'rgba(255,255,255,0.35)';
+    context.beginPath();
+    context.arc(cx - rad / 3, cy - rad / 3, rad / 3, 0, Math.PI * 2);
+    context.fill();
+    // mecha
+    context.strokeStyle = '#ffd54f';
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(cx + rad * 0.5, cy - rad * 0.8);
+    context.lineTo(cx + rad * 0.9, cy - rad * 1.3);
+    context.stroke();
+    context.globalAlpha = 1;
+    return;
+  }
   context.fillStyle = color;
   context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
   // highlight
@@ -212,6 +271,19 @@ function draw() {
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       drawBlock(ctx, current.x + c, current.y + r, current.shape[r][c], BLOCK);
+
+  // destello de la explosión
+  if (explosion) {
+    const elapsed = performance.now() - explosion.t;
+    if (elapsed < EXPLOSION_MS) {
+      ctx.globalAlpha = 0.7 * (1 - elapsed / EXPLOSION_MS);
+      ctx.fillStyle = '#ff9800';
+      ctx.fillRect((explosion.x - 1) * BLOCK, (explosion.y - 1) * BLOCK, 3 * BLOCK, 3 * BLOCK);
+      ctx.globalAlpha = 1;
+    } else {
+      explosion = null;
+    }
+  }
 }
 
 function drawNext() {
@@ -289,6 +361,9 @@ function init() {
   dropInterval = 1000;
   dropAccum = 0;
   lastTime = performance.now();
+  nextPowerupAt = POWERUP_EVERY;
+  pendingPowerup = false;
+  explosion = null;
   next = randomPiece();
   spawn();
   updateHUD();
