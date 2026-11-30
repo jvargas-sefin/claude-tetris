@@ -55,7 +55,48 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+        <div id="gameover-records" class="records hidden">
+          <p id="gameover-stats" class="records-stats"></p>
+          <form id="name-form" class="name-form hidden" autocomplete="off">
+            <label for="name-input">¡Nuevo record! Tu nombre:</label>
+            <div class="name-row">
+              <input id="name-input" type="text" maxlength="12" placeholder="Nombre" spellcheck="false" />
+              <button id="save-btn" type="submit">Guardar</button>
+            </div>
+          </form>
+          <table class="records-table">
+            <thead>
+              <tr><th>#</th><th>Nombre</th><th>Puntos</th><th>Líneas</th><th>Combo</th><th>Fecha</th></tr>
+            </thead>
+            <tbody id="gameover-table"></tbody>
+          </table>
+        </div>
         <button id="restart-btn">Reiniciar</button>
+        <button id="menu-btn" class="secondary-btn hidden" type="button">Inicio</button>
+      </div>
+    </div>
+
+    <div id="start-screen" class="overlay start-screen hidden">
+      <div class="overlay-box records">
+        <p class="records-title">RECORDS</p>
+        <table class="records-table">
+          <thead>
+            <tr><th>#</th><th>Nombre</th><th>Puntos</th><th>Líneas</th><th>Combo</th><th>Fecha</th></tr>
+          </thead>
+          <tbody id="start-table"></tbody>
+        </table>
+        <p class="records-stats">
+          Mejor combo: <span id="best-combo">0</span> · Máx. líneas: <span id="best-lines">0</span>
+        </p>
+        <button id="play-btn" type="button">Jugar</button>
+        <button id="clear-records-btn" class="secondary-btn" type="button">Borrar records</button>
+        <div id="clear-confirm" class="clear-confirm hidden">
+          <span>¿Borrar todos los records?</span>
+          <div class="name-row">
+            <button id="clear-yes-btn" class="danger-btn" type="button">Sí, borrar</button>
+            <button id="clear-no-btn" class="secondary-btn" type="button">Cancelar</button>
+          </div>
+        </div>
       </div>
     </div>
     </div>
